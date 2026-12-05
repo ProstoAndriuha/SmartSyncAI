@@ -11,7 +11,7 @@ curl http://127.0.0.1:18796/health
 
 Wait for the health route to print `SmartSync AI`. To see startup progress, run `docker compose logs -f api`. This starts Java 25 and a separate PostgreSQL database with pgvector. The database has no host port, and the API is reachable from the host on loopback only. Register disposable users in the app. Stop the services with `docker compose down`. Compose volumes keep data between starts.
 
-LibreOffice is included for testing DOCX conversion. Structural JSON merging works locally. For model-assisted operations, place a key from your own CloseRouter account in the server's `state/closerouter.key` using a private file or mount. Keep keys out of Git.
+LibreOffice is included for testing DOCX conversion. Structural JSON merging works locally. For model-assisted operations, store your own CloseRouter key in a private file outside this checkout. For the Compose setup, copy it into the running container with `docker compose cp /path/to/closerouter.key api:/app/state/closerouter.key`. Keep keys out of Git.
 
 ## Desktop
 
