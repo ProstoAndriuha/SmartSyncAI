@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+contents=$(cd "$(dirname "$0")/.." && pwd -P)
+case "$(/usr/bin/uname -m)" in
+    arm64) architecture=aarch64 ;;
+    x86_64) architecture=x64 ;;
+    *) exit 1 ;;
+esac
+
+app="$contents/app"
+exec "$contents/runtime-$architecture/Contents/Home/bin/java" \
+    '-Xdock:name=SmartSync AI' -Dcompose.application.configure.swing.globals=true \
+    -cp "$app/*" smartsync.MainKt "$@"

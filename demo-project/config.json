@@ -1,0 +1,5 @@
+{
+  "project": "atelier-demo",
+  "port": 8080,
+  "environment": "local"
+}

@@ -1,0 +1,33 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: smartsync
+      POSTGRES_USER: smartsync_app
+      POSTGRES_PASSWORD: smartsync-local-only
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./local/init.sql:/docker-entrypoint-initdb.d/vector.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartsync_app -d smartsync"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  api:
+    build:
+      context: .
+      dockerfile: local/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SMARTSYNC_BIND: 0.0.0.0
+      SMARTSYNC_JDBC: jdbc:postgresql://db:5432/smartsync
+      SMARTSYNC_DEV_DB_PASSWORD: smartsync-local-only
+    ports:
+      - "127.0.0.1:18796:8796"
+    volumes:
+      - state:/app/state
+volumes:
+  database:
+  state:

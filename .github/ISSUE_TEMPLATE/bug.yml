@@ -1,0 +1,17 @@
+name: Bug report
+description: Report a reproducible problem
+title: "[Bug] "
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: SmartSync version and operating system
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps, expected result and actual result
+      description: Use a test folder. Remove passwords, keys, invite codes and private file contents from logs.
+    validations:
+      required: true

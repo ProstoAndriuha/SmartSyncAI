@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+set -eu
+
+product=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+libraries="$product/lib/app"
+SMARTSYNC_LAUNCHER="$product/bin/SmartSyncAI"
+export SMARTSYNC_LAUNCHER
+exec "$product/lib/runtime/bin/java" \
+    "-Dcompose.application.resources.dir=$libraries/resources" \
+    -Dcompose.application.configure.swing.globals=true \
+    "-Dskiko.library.path=$libraries" \
+    -cp "$libraries/*" smartsync.MainKt "$@"
