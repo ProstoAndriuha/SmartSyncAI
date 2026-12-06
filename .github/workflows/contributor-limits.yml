@@ -1,0 +1,89 @@
+name: Contributor Limits
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+  issues: read
+
+jobs:
+  check-limits:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check good first issue & concurrent PR limits
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            const author = pr.user?.login;
+            if (!author || author === owner || author.endsWith('[bot]')) return;
+
+            const MARKER = '<!-- contributor-limits-notice -->';
+            const { data: existingComments } = await github.rest.issues.listComments({
+              owner, repo, issue_number: pr.number, per_page: 50
+            });
+            if (existingComments.some(c => c.body?.includes(MARKER))) return;
+
+            const notices = [];
+
+            // 1. Limit concurrent open PRs per contributor to 2
+            const { data: openPrs } = await github.rest.pulls.list({
+              owner, repo, state: 'open', per_page: 100
+            });
+            const authorOpen = openPrs.filter(p => p.user?.login === author);
+            if (authorOpen.length > 2) {
+              notices.push(
+                `- **Concurrent PR limit:** You currently have **${authorOpen.length} open PRs** in this repository. Please keep at most **2 open PRs** at a time so maintainers can review them promptly.`
+              );
+            }
+
+            // 2. Reserve `good first issue` tasks for first-time contributors (< 1 merged PR)
+            const refs = new Set();
+            const text = `${pr.title || ''}\n${pr.body || ''}`;
+            for (const m of text.matchAll(/#(\d+)\b/g)) {
+              const n = Number(m[1]);
+              if (n && n !== pr.number) refs.add(n);
+            }
+
+            let targetsGoodFirstIssue = false;
+            for (const issueNumber of [...refs].slice(0, 10)) {
+              try {
+                const { data: issue } = await github.rest.issues.get({
+                  owner, repo, issue_number: issueNumber
+                });
+                if (!issue.pull_request && issue.labels?.some(l => l.name === 'good first issue')) {
+                  targetsGoodFirstIssue = true;
+                  break;
+                }
+              } catch { /* ignore non-existent issue numbers */ }
+            }
+
+            if (targetsGoodFirstIssue) {
+              const { data: search } = await github.rest.search.issuesAndPullRequests({
+                q: `repo:${owner}/${repo} is:pr is:merged author:${author}`
+              });
+              if (search.total_count >= 1) {
+                notices.push(
+                  `- **\`good first issue\` policy:** You already have **${search.total_count} merged PR(s)** in this repository. \`good first issue\` tasks are reserved for **first-time contributors** so newcomers can make their first contribution. Please pick an issue labeled \`help wanted\` / \`enhancement\` (without \`good first issue\`) instead.`
+                );
+              }
+            }
+
+            if (notices.length > 0) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pr.number,
+                body: [
+                  MARKER,
+                  `Hi @${author}, thanks for contributing! A quick heads-up on our contributor guidelines:`,
+                  '',
+                  ...notices,
+                  '',
+                  'A maintainer will still take a look, or feel free to switch to a `help wanted` issue without `good first issue`.'
+                ].join('\n')
+              });
+            }
